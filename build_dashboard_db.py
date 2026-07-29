@@ -92,7 +92,24 @@ def run_sanity_checks(conn):
 
 
 def export_tableau_csvs(conn, outputs_dir: Path):
-    jobs_df = pd.read_sql_query("SELECT * FROM jobs", conn)
+    # Derived columns bake in the Phase 1/2 data-quality findings (missing
+    # experience level, remote_allowed's null-as-default, mis-annualized
+    # HOURLY salaries) so Tableau doesn't need to recreate this logic as
+    # calculated fields.
+    jobs_df = pd.read_sql_query(
+        """
+        SELECT
+            jobs.*,
+            COALESCE(formatted_experience_level, '(Not Declared)') AS experience_level_clean,
+            CASE WHEN remote_allowed = 1 THEN 'Remote (flagged)'
+                 ELSE 'Not flagged remote' END AS remote_status,
+            CASE WHEN normalized_salary BETWEEN 10000 AND 500000 THEN 1
+                 ELSE 0 END AS salary_in_range,
+            date(datetime(listed_time / 1000, 'unixepoch')) AS listed_date
+        FROM jobs
+        """,
+        conn,
+    )
     jobs_df.to_csv(outputs_dir / "tableau_jobs.csv", index=False)
 
     job_skills_df = pd.read_sql_query(
