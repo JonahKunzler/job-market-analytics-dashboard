@@ -56,8 +56,8 @@ Then run:
 python build_dashboard_db.py --data-dir ./data
 ```
 
-This produces `outputs/jobs.db`, `outputs/tableau_jobs.csv`, and
-`outputs/tableau_job_skills.csv`.
+This produces `outputs/jobs.db`, `outputs/tableau_jobs.csv`,
+`outputs/tableau_job_skills.csv`, and `outputs/tableau_skill_premium.csv`.
 
 ## Analysis
 

@@ -122,6 +122,40 @@ def export_tableau_csvs(conn, outputs_dir: Path):
     )
     job_skills_df.to_csv(outputs_dir / "tableau_job_skills.csv", index=False)
 
+    # Pre-computed skill pay premium (avg salary with a skill vs. without),
+    # so the Salary Insights page doesn't need an LOD calc in Tableau.
+    skill_premium_df = pd.read_sql_query(
+        """
+        WITH salaried AS (
+            SELECT job_id, normalized_salary
+            FROM jobs
+            WHERE normalized_salary BETWEEN 10000 AND 500000
+        ),
+        totals AS (
+            SELECT SUM(normalized_salary) AS sum_all, COUNT(*) AS n_all FROM salaried
+        ),
+        with_skill AS (
+            SELECT s.skill_abr, s.skill_name,
+                   SUM(sal.normalized_salary) AS sum_with,
+                   COUNT(*) AS n_with
+            FROM skills s
+            JOIN job_skills js ON js.skill_abr = s.skill_abr
+            JOIN salaried sal ON sal.job_id = js.job_id
+            GROUP BY s.skill_abr
+        )
+        SELECT
+            w.skill_name,
+            w.n_with,
+            ROUND(w.sum_with / w.n_with, 0) AS avg_salary_with_skill,
+            ROUND((t.sum_all - w.sum_with) / (t.n_all - w.n_with), 0) AS avg_salary_without_skill,
+            ROUND(w.sum_with / w.n_with - (t.sum_all - w.sum_with) / (t.n_all - w.n_with), 0) AS pay_diff
+        FROM with_skill w, totals t
+        ORDER BY pay_diff DESC
+        """,
+        conn,
+    )
+    skill_premium_df.to_csv(outputs_dir / "tableau_skill_premium.csv", index=False)
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
