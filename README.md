@@ -11,7 +11,7 @@ highest- and lowest-paying skill categories. Full write-up below.
 
 **Stack:** Kaggle CSV → pandas → SQLite → CSV export → Tableau Public
 
-**Live dashboard:** _link here once published_
+**Live dashboard: https://public.tableau.com/app/profile/jonah.kunzler/vizzes (Job Market Analytics Pages 1-4)
 
 ## Data Source
 
